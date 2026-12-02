@@ -51,3 +51,33 @@ You should find an entry like `Checked for update of submission 1669718090545
 (PD ID [45360]) in state COMPLETED with completed locales [[]].` which indicates
 that tasks at GlobalLink that are represented by `completed locales`
 have not been completed properly.
+
+## How do I control the log output of the GlobalLink API?
+
+**Short:** _Configure the logger `org.gs4tr.gcc.restclient.GCExchange`_
+
+The GlobalLink REST client logs through `java.util.logging` (JUL). The
+workflow-server application redirects these messages to SLF4J, using the logger
+name `org.gs4tr.gcc.restclient.GCExchange`. Messages are mapped as follows:
+
+| JUL Level                | SLF4J Level |
+|--------------------------|-------------|
+| `SEVERE`                 | `ERROR`     |
+| `WARNING`                | `WARN`      |
+| `INFO`, `CONFIG`, `FINE` | `DEBUG`     |
+| all others               | `TRACE`     |
+
+The GlobalLink client logs every request at `INFO`, which is why you only see
+these requests with DEBUG logging enabled. With the default configuration they
+are not written. To silence the logger completely, for example, if you
+analyze performance, set its level to `ERROR` or `OFF` in your logging
+configuration of the workflow-server.
+
+The redirection is set up in `GCConfigUtil#redirectLogging` and implemented by
+`SLF4JHandler`. If you do not need it, remove the call to `redirectLogging`.
+The GlobalLink client then falls back to its own JUL configuration and logs
+requests at `INFO` to the console.
+
+Note that the GlobalLink client builds its log messages and serializes
+request payloads before checking the log level. This effort cannot be avoided
+by configuration.
