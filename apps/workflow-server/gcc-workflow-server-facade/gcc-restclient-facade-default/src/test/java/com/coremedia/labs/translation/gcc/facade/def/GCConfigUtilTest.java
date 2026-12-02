@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -182,6 +183,23 @@ class GCConfigUtilTest {
       assertThat(gcConfig.getLogger())
         .extracting(Logger::getHandlers, array(Handler[].class))
         .anySatisfy(h -> assertThat(h).isInstanceOf(SLF4JHandler.class));
+    }
+
+    @Test
+    @DisplayName("Should not treat levels as loggable that SLF4J has disabled")
+    void shouldRespectSlf4jLevels() {
+      Logger logger = SLF4JHandler.getLogger("test.slf4j.handler.disabled");
+      ch.qos.logback.classic.Logger backend =
+        (ch.qos.logback.classic.Logger) LoggerFactory.getLogger("test.slf4j.handler.disabled");
+      backend.setLevel(ch.qos.logback.classic.Level.WARN);
+      try {
+        assertThat(logger.isLoggable(java.util.logging.Level.INFO)).isFalse();
+        assertThat(logger.isLoggable(java.util.logging.Level.WARNING)).isTrue();
+        backend.setLevel(ch.qos.logback.classic.Level.DEBUG);
+        assertThat(logger.isLoggable(java.util.logging.Level.INFO)).isTrue();
+      } finally {
+        backend.setLevel(null);
+      }
     }
   }
 
@@ -364,4 +382,3 @@ class GCConfigUtilTest {
     }
   }
 }
-

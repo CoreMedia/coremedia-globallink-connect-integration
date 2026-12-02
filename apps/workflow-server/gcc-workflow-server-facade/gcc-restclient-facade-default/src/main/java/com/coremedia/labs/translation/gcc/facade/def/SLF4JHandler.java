@@ -25,8 +25,14 @@ final class SLF4JHandler extends Handler {
     setFilter(null);
   }
 
+  /**
+   * Creates a JUL logger that forwards to SLF4J. The logger reports a level as
+   * loggable only if SLF4J has the mapped level enabled. This lets JUL skip
+   * creating and formatting records early, and follows runtime changes of the
+   * SLF4J configuration.
+   */
   public static java.util.logging.Logger getLogger(String name) {
-    java.util.logging.Logger logger = java.util.logging.Logger.getLogger(name);
+    java.util.logging.Logger logger = new Slf4jAwareLogger(name, LoggerFactory.getLogger(name));
     logger.setLevel(Level.ALL);
     logger.setUseParentHandlers(false);
     logger.addHandler(new SLF4JHandler(name));
@@ -68,5 +74,31 @@ final class SLF4JHandler extends Handler {
   @Override
   public void close() {
     // No-op
+  }
+
+  private static final class Slf4jAwareLogger extends java.util.logging.Logger {
+    private final Logger slf4jLogger;
+
+    private Slf4jAwareLogger(String name, Logger slf4jLogger) {
+      super(name, null);
+      this.slf4jLogger = slf4jLogger;
+    }
+
+    @Override
+    public boolean isLoggable(Level level) {
+      if (Level.OFF.equals(level)) {
+        return false;
+      }
+      if (Level.SEVERE.equals(level)) {
+        return slf4jLogger.isErrorEnabled();
+      }
+      if (Level.WARNING.equals(level)) {
+        return slf4jLogger.isWarnEnabled();
+      }
+      if (Level.INFO.equals(level) || Level.CONFIG.equals(level) || Level.FINE.equals(level)) {
+        return slf4jLogger.isDebugEnabled();
+      }
+      return slf4jLogger.isTraceEnabled();
+    }
   }
 }
